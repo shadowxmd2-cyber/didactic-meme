@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ghost Play Attendance</title>
+<title>👻 Ghost Play Attendance</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <style>
 body{
@@ -23,10 +23,7 @@ h1{
   margin-bottom:20px;
   text-align:center;
   color:#ff0000;
-  text-shadow:
-    0 0 5px #ff0000,
-    0 0 20px #ff0033,
-    0 0 40px #ff3399;
+  text-shadow:0 0 5px #ff0000,0 0 20px #ff0033,0 0 40px #ff3399;
   position:relative;
 }
 
@@ -68,11 +65,11 @@ select,button{
   outline:none;
 }
 
-select{ 
-  width:70%; 
-  background:#1a0a0f; 
-  color:#ff3399; 
-  border:1px solid #ff0033; 
+select{
+  width:45%;
+  background:#1a0a0f;
+  color:#ff3399;
+  border:1px solid #ff0033;
 }
 
 button{
@@ -82,7 +79,7 @@ button{
   font-weight:700;
   font-size:1.2rem;
   transition:0.3s;
-  box-shadow:0 0 20px #ff0033, 0 0 40px #ff3399 inset;
+  box-shadow:0 0 20px #ff0033,0 0 40px #ff3399 inset;
   border:2px solid #ff0000;
   position:relative;
   overflow:hidden;
@@ -142,6 +139,8 @@ button:hover{
   min-width:80px;
 }
 .status-going{background:#28a745;}
+.status-maybe{background:#ffc107;}
+.status-not{background:#dc3545;}
 
 ul{
   list-style:none;
@@ -175,12 +174,25 @@ li{
 <body>
 
 <h1>👻 Ghost Play Attendance</h1>
+
+<audio id="bgMusic" loop>
+  <source src="https://litter.catbox.moe/lc28mjqw1cbm06zf.mp3" type="audio/mpeg">
+</audio>
+
 <div class="attendance-container">
   <select id="friendSelect">
     <option value="Ishan">Ishan</option>
     <option value="Kavindu">Kavindu</option>
     <option value="Tashen">Tashen</option>
+    <option value="Shanudri">Shanudri</option>
   </select>
+
+  <select id="statusSelect">
+    <option value="going">✅ Going</option>
+    <option value="maybe">❓ Maybe</option>
+    <option value="not">❌ Not Going</option>
+  </select>
+
   <button onclick="markAttendance()">Mark Attendance</button>
 
   <div class="countdown" id="countdown">Loading...</div>
@@ -189,7 +201,7 @@ li{
     <div class="status-maybe">❓ 0</div>
     <div class="status-not">❌ 0</div>
   </div>
-  <div class="period" id="periodDisplay">7:00 PM → Attendance going...</div>
+  <div class="period" id="periodDisplay">4:00 PM → Attendance open...</div>
   <ul id="attendanceList"></ul>
 </div>
 
@@ -215,17 +227,17 @@ const periodDisplay=document.getElementById('periodDisplay');
 const goingCountEl=document.querySelector('.status-going');
 const maybeCountEl=document.querySelector('.status-maybe');
 const notCountEl=document.querySelector('.status-not');
+const bgMusic = document.getElementById('bgMusic');
 
 let isLocked=false;
 function getToday(){ return new Date().toISOString().split('T')[0]; }
 
 function markAttendance(){
-  if(isLocked) return alert("Attendance locked after 8PM!");
+  if(isLocked) return alert("❌ Attendance locked after 7:00 PM!");
   const name = document.getElementById('friendSelect').value;
-  const status = "going";
+  const status = document.getElementById('statusSelect').value;
   const today = getToday();
 
-  // Check if already marked
   db.ref(`attendance/${today}`).once('value', snapshot => {
     const data = snapshot.val() || {};
     const alreadyMarked = Object.values(data).some(entry => entry.name === name);
@@ -238,7 +250,6 @@ function markAttendance(){
   });
 }
 
-// Update attendance list and counts
 function updateAttendanceList(){
   const today=getToday();
   db.ref(`attendance/${today}`).on('value',snapshot=>{
@@ -260,38 +271,45 @@ function updateAttendanceList(){
     goingCountEl.textContent=`✅ ${going}`;
     maybeCountEl.textContent=`❓ ${maybe}`;
     notCountEl.textContent=`❌ ${notGoing}`;
-    periodDisplay.textContent=`7:00 PM → ${goingNames.join(', ')} now playing`;
+    periodDisplay.textContent=`4:00 PM → ${goingNames.join(', ') || 'No players yet'} attending`;
   });
 }
 
-// Countdown 7PM-8PM
+// Countdown 4PM–7PM
 function startCountdown(){
   const now=new Date();
-  const end=new Date(); end.setHours(20,0,0,0);
-  if(now>=end){ countdownEl.textContent="8:00 PM → Ended"; isLocked=true; return; }
+  const end=new Date(); end.setHours(19,0,0,0); // 7:00 PM
+  if(now>=end){ countdownEl.textContent="7:00 PM → Ended"; isLocked=true; return; }
   setInterval(()=>{
     const curr=new Date();
-    if(curr>=end){ countdownEl.textContent="8:00 PM → Ended"; isLocked=true; return; }
+    if(curr>=end){ countdownEl.textContent="7:00 PM → Ended"; isLocked=true; return; }
     const diff=end-curr;
     const h=Math.floor(diff/(1000*60*60));
     const m=Math.floor((diff%(1000*60*60))/(1000*60));
     const s=Math.floor((diff%(1000*60))/1000);
-    countdownEl.textContent=`${h}h ${m}m ${s}s`;
+    countdownEl.textContent=`${h}h ${m}m ${s}s left`;
   },1000);
 }
 
-// Daily reset before 7PM
+// Daily reset before 4PM
 function checkDailyReset(){
   const now=new Date();
-  const reset=new Date(); reset.setHours(19,0,0,0);
-  if(now>reset){
+  const reset=new Date(); reset.setHours(16,0,0,0); // 4PM
+  if(now<reset){
     db.ref(`attendance/${getToday()}`).remove();
   }
 }
+
+// Play music on first interaction
+function playMusic() {
+    bgMusic.play().catch(e => console.log('User interaction required to play audio'));
+    document.removeEventListener('click', playMusic);
+}
+document.addEventListener('click', playMusic);
 
 checkDailyReset();
 updateAttendanceList();
 startCountdown();
 </script>
 </body>
-</html>
+  </html>
