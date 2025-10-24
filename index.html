@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghost Play Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{
+  font-family:'Poppins',sans-serif;
+  background:linear-gradient(to bottom,#0b0c10,#120009);
+  color:#ff0033;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  min-height:100vh;
+  padding:20px;
+  overflow-x:hidden;
+}
+
+h1{
+  font-size:3rem;
+  margin-bottom:20px;
+  text-align:center;
+  color:#ff0000;
+  text-shadow:
+    0 0 5px #ff0000,
+    0 0 20px #ff0033,
+    0 0 40px #ff3399;
+  position:relative;
+}
+
+/* Dripping blood effect */
+h1::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:-15px;
+  width:4px;
+  height:15px;
+  background:#ff0000;
+  border-radius:50%;
+  animation:drip 1s infinite;
+}
+@keyframes drip{
+  0%{height:15px; opacity:1;}
+  50%{height:25px; opacity:0.8;}
+  100%{height:0px; opacity:0;}
+}
+
+.attendance-container{
+  background:rgba(15,0,10,0.95);
+  padding:30px;
+  border-radius:25px;
+  width:95%;
+  max-width:500px;
+  box-shadow:0 0 40px #ff0033;
+  border:2px solid #ff0000;
+}
+
+select,button{
+  padding:12px 18px;
+  margin:8px 5px;
+  border-radius:12px;
+  border:none;
+  font-size:1rem;
+  outline:none;
+}
+
+select{ 
+  width:70%; 
+  background:#1a0a0f; 
+  color:#ff3399; 
+  border:1px solid #ff0033; 
+}
+
+button{
+  background:linear-gradient(45deg,#ff0000,#ff3399,#ff6600,#990000);
+  color:#fff;
+  cursor:pointer;
+  font-weight:700;
+  font-size:1.2rem;
+  transition:0.3s;
+  box-shadow:0 0 20px #ff0033, 0 0 40px #ff3399 inset;
+  border:2px solid #ff0000;
+  position:relative;
+  overflow:hidden;
+}
+
+/* Blood drip effect on button */
+button::after{
+  content:"";
+  position:absolute;
+  left:30%;
+  bottom:-10px;
+  width:6px;
+  height:12px;
+  background:#ff0000;
+  border-radius:50%;
+  animation:dripBtn 1.5s infinite;
+}
+@keyframes dripBtn{
+  0%{height:12px; opacity:1;}
+  50%{height:20px; opacity:0.8;}
+  100%{height:0px; opacity:0;}
+}
+
+button:hover{
+  background:linear-gradient(45deg,#ff3399,#ff0000,#ff6600,#990000);
+  box-shadow:0 0 30px #ff0033,0 0 50px #ff3399 inset;
+  transform:scale(1.05);
+}
+
+.countdown{
+  font-size:1.8rem;
+  font-weight:bold;
+  margin:15px 0;
+  text-align:center;
+  animation:neonPulse 1.5s infinite alternate;
+  text-shadow:0 0 10px #ff0033,0 0 25px #ff3399;
+}
+
+@keyframes neonPulse{
+  0%{text-shadow:0 0 5px #ff0033;}
+  100%{text-shadow:0 0 20px #ff0033,0 0 40px #ff3399;}
+}
+
+.status-counts{
+  display:flex;
+  justify-content:space-around;
+  margin:10px 0;
+}
+.status-counts div{
+  padding:10px 20px;
+  border-radius:15px;
+  font-weight:bold;
+  color:#fff;
+  text-align:center;
+  font-size:1.2rem;
+  box-shadow:0 0 10px #ff0033;
+  min-width:80px;
+}
+.status-going{background:#28a745;}
+
+ul{
+  list-style:none;
+  padding:0;
+  margin-top:10px;
+  max-height:300px;
+  overflow-y:auto;
+}
+li{
+  padding:8px;
+  margin:5px 0;
+  font-size:1.1rem;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:rgba(255,0,51,0.05);
+  border-radius:12px;
+  box-shadow:0 0 5px #ff0033;
+  transition:0.3s;
+}
+
+.period{
+  text-align:center;
+  margin:10px 0;
+  font-size:1rem;
+  color:#ff0033;
+  text-shadow:0 0 5px #ff0033;
+}
+</style>
+</head>
+<body>
+
+<h1>👻 Ghost Play Attendance</h1>
+<div class="attendance-container">
+  <select id="friendSelect">
+    <option value="Ishan">Ishan</option>
+    <option value="Kavindu">Kavindu</option>
+    <option value="Tashen">Tashen</option>
+  </select>
+  <button onclick="markAttendance()">Mark Attendance</button>
+
+  <div class="countdown" id="countdown">Loading...</div>
+  <div class="status-counts">
+    <div class="status-going">✅ 0</div>
+    <div class="status-maybe">❓ 0</div>
+    <div class="status-not">❌ 0</div>
+  </div>
+  <div class="period" id="periodDisplay">7:00 PM → Attendance going...</div>
+  <ul id="attendanceList"></ul>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAyF6qahTGFQQFpdx68nDycNbKl_-QEsjQ",
+  authDomain: "ishan-be438.firebaseapp.com",
+  databaseURL: "https://ishan-be438-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ishan-be438",
+  storageBucket: "ishan-be438.firebasestorage.app",
+  messagingSenderId: "55636164157",
+  appId: "1:55636164157:web:20a7b36fd202a0e69a7454",
+  measurementId: "G-VQB00GZ075"
+};
+const app = firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const attendanceList=document.getElementById('attendanceList');
+const countdownEl=document.getElementById('countdown');
+const periodDisplay=document.getElementById('periodDisplay');
+const goingCountEl=document.querySelector('.status-going');
+const maybeCountEl=document.querySelector('.status-maybe');
+const notCountEl=document.querySelector('.status-not');
+
+let isLocked=false;
+function getToday(){ return new Date().toISOString().split('T')[0]; }
+
+function markAttendance(){
+  if(isLocked) return alert("Attendance locked after 8PM!");
+  const name = document.getElementById('friendSelect').value;
+  const status = "going";
+  const today = getToday();
+
+  // Check if already marked
+  db.ref(`attendance/${today}`).once('value', snapshot => {
+    const data = snapshot.val() || {};
+    const alreadyMarked = Object.values(data).some(entry => entry.name === name);
+    if(alreadyMarked){
+      return alert(`${name} has already marked attendance today!`);
+    }
+
+    const timestamp = Date.now();
+    db.ref(`attendance/${today}/${timestamp}`).set({name, status});
+  });
+}
+
+// Update attendance list and counts
+function updateAttendanceList(){
+  const today=getToday();
+  db.ref(`attendance/${today}`).on('value',snapshot=>{
+    attendanceList.innerHTML='';
+    let going=0,maybe=0,notGoing=0;
+    const goingNames=[];
+    const data=snapshot.val();
+    if(data){
+      Object.values(data).forEach(entry=>{
+        const li=document.createElement('li');
+        let className='',emoji='';
+        if(entry.status==='going'){className='status-going';emoji='✅';going++;goingNames.push(entry.name);}
+        else if(entry.status==='maybe'){className='status-maybe';emoji='❓';maybe++;}
+        else {className='status-not';emoji='❌';notGoing++;}
+        li.innerHTML=`${entry.name} <span class="${className}">${emoji}</span>`;
+        attendanceList.appendChild(li);
+      });
+    }
+    goingCountEl.textContent=`✅ ${going}`;
+    maybeCountEl.textContent=`❓ ${maybe}`;
+    notCountEl.textContent=`❌ ${notGoing}`;
+    periodDisplay.textContent=`7:00 PM → ${goingNames.join(', ')} now playing`;
+  });
+}
+
+// Countdown 7PM-8PM
+function startCountdown(){
+  const now=new Date();
+  const end=new Date(); end.setHours(20,0,0,0);
+  if(now>=end){ countdownEl.textContent="8:00 PM → Ended"; isLocked=true; return; }
+  setInterval(()=>{
+    const curr=new Date();
+    if(curr>=end){ countdownEl.textContent="8:00 PM → Ended"; isLocked=true; return; }
+    const diff=end-curr;
+    const h=Math.floor(diff/(1000*60*60));
+    const m=Math.floor((diff%(1000*60*60))/(1000*60));
+    const s=Math.floor((diff%(1000*60))/1000);
+    countdownEl.textContent=`${h}h ${m}m ${s}s`;
+  },1000);
+}
+
+// Daily reset before 7PM
+function checkDailyReset(){
+  const now=new Date();
+  const reset=new Date(); reset.setHours(19,0,0,0);
+  if(now>reset){
+    db.ref(`attendance/${getToday()}`).remove();
+  }
+}
+
+checkDailyReset();
+updateAttendanceList();
+startCountdown();
+</script>
+</body>
+</html>
